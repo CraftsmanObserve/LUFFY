@@ -1,0 +1,9 @@
+name: todo-update
+on: workflow_dispatch
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: echo hello
