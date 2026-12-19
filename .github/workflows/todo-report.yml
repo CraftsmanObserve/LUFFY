@@ -14,10 +14,8 @@ jobs:
           python3 - <<'PY'
           import re, subprocess
           from pathlib import Path
-
           def sh(*args):
               return subprocess.check_output(args, text=True)
-
           print('BRANCH', sh('git','branch','--show-current').strip())
           print('HEAD', sh('git','rev-parse','HEAD').strip())
           print('CHANGED', sh('git','diff','--name-only','main...HEAD').strip())
@@ -43,7 +41,6 @@ jobs:
           for p in Path('.').rglob('*.py'):
               if '.git' in p.parts: continue
               for i,line in enumerate(p.read_text(errors='replace').splitlines(),1):
-                  if todo_re.search(line):
-                      count += 1
+                  if todo_re.search(line): count += 1
           print(count)
           PY
