@@ -1,0 +1,49 @@
+name: todo-report
+on: workflow_dispatch
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Report TODOs
+        run: |
+          python3 - <<'PY'
+          import re, subprocess
+          from pathlib import Path
+
+          def sh(*args):
+              return subprocess.check_output(args, text=True)
+
+          print('BRANCH', sh('git','branch','--show-current').strip())
+          print('HEAD', sh('git','rev-parse','HEAD').strip())
+          print('CHANGED', sh('git','diff','--name-only','main...HEAD').strip())
+          todo_re = re.compile(r'#\s*TODO\s*(?:\((?P<author>[^)]*)\))?\s*:?\s*(?P<text>.*)$', re.I)
+          for path in ['luffy/deepscaler/utils.py','luffy/verl/verl/protocol.py']:
+              print('\n###', path)
+              for label, rev in [('main','main'), ('dev','HEAD')]:
+                  try:
+                      content = sh('git','show',f'{rev}:{path}')
+                  except subprocess.CalledProcessError as e:
+                      print(label, 'MISSING', e)
+                      continue
+                  print('---', label)
+                  for i, line in enumerate(content.splitlines(), 1):
+                      m = todo_re.search(line)
+                      if m:
+                          author = m.group('author')
+                          text = m.group('text').strip()
+                          rendered = f'({author}) {text}' if author else text
+                          print(f'{i}: {rendered}')
+          print('\n### ALL PY TODO COUNT')
+          count=0
+          for p in Path('.').rglob('*.py'):
+              if '.git' in p.parts: continue
+              for i,line in enumerate(p.read_text(errors='replace').splitlines(),1):
+                  if todo_re.search(line):
+                      count += 1
+          print(count)
+          PY
